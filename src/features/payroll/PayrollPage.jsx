@@ -313,6 +313,7 @@ function SalaryModal({
               required
               type="number"
               min="0"
+              max={Number(employee.bonus) || 0}
               step="0.01"
               value={bonusDeduction}
               onChange={(event) =>
@@ -322,9 +323,8 @@ function SalaryModal({
           </Field>
 
           <p className="text-sm leading-relaxed text-stone-500">
-            Enter 0 if no additional manual bonus deduction
-            applies. Automatic bonus late deductions are
-            calculated separately.
+            Enter 0 if no manual bonus deduction applies.
+            The deduction cannot exceed the full production bonus.
           </p>
 
           {error && (
@@ -463,10 +463,6 @@ function SalaryModal({
                   [
                     "Meal daily rate",
                     result.rates.mealDaily,
-                  ],
-                  [
-                    "Production bonus daily rate",
-                    result.rates.bonusDaily,
                   ],
                 ].map(([label, value]) => (
                   <AmountRow

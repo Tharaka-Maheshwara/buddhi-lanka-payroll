@@ -220,17 +220,11 @@ export function calculateSalary(
   const mealDailyRate =
     monthlyMeal / ALLOWANCE_DAYS;
 
-  const bonusDailyRate =
-    monthlyBonus / ALLOWANCE_DAYS;
-
   const travelMinuteRate =
     travelDailyRate / DAY_MINUTES;
 
   const mealMinuteRate =
     mealDailyRate / DAY_MINUTES;
-
-  const bonusMinuteRate =
-    bonusDailyRate / DAY_MINUTES;
 
   // Preserve the existing employee-type identification.
   const is45000Type =
@@ -539,21 +533,21 @@ export function calculateSalary(
 
   // PRODUCTION BONUS
   const bonusBefore =
-    bonusDailyRate * allowanceBaseDays;
-
-  const bonus = calculateComponent(
-    bonusBefore,
-    lateMinutes * bonusMinuteRate,
-  );
+    monthlyBonus;
 
   if (
     manualBonusDeduction >
-    round(bonus.after)
+    round(bonusBefore)
   ) {
     throw new Error(
-      `Production bonus deduction cannot exceed LKR ${round(bonus.after).toFixed(2)} after late deductions.`,
+      `Production bonus deduction cannot exceed LKR ${round(bonusBefore).toFixed(2)}.`,
     );
   }
+
+  const bonus = calculateComponent(
+    bonusBefore,
+    0,
+  );
 
   const earnings = {
     basic: round(basic.after),
@@ -677,11 +671,8 @@ export function calculateSalary(
 
       travelDaily: travelDailyRate,
       mealDaily: mealDailyRate,
-      bonusDaily: bonusDailyRate,
-
       travelMinute: travelMinuteRate,
       mealMinute: mealMinuteRate,
-      bonusMinute: bonusMinuteRate,
     },
 
     deductions: {
