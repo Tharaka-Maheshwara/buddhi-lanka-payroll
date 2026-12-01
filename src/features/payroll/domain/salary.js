@@ -202,12 +202,6 @@ export function calculateSalary(
   const basicMinuteRate =
     basicHourlyRate / 60;
 
-  const otMinuteRate =
-    basicMinuteRate * 1.5;
-
-  const doubleMinuteRate =
-    basicMinuteRate * 2;
-
   const attendanceDailyRate =
     monthlyAttendance / ALLOWANCE_DAYS;
 
@@ -243,7 +237,7 @@ export function calculateSalary(
   let regularMinutes = 0;
   let arrivalLate = 0;
   let personalLeave = 0;
-  let lateMinutes = 0;
+  let totalLateMinutes = 0;
 
   let otMinutes = 0;
   let doubleMinutes = 0;
@@ -372,7 +366,7 @@ export function calculateSalary(
     arrivalLate += late;
     personalLeave += leave;
     regularMinutes += regular;
-    lateMinutes += late + leave;
+    totalLateMinutes += late + leave;
 
     otMinutes += ot;
     doubleMinutes += double;
@@ -399,11 +393,21 @@ export function calculateSalary(
     );
   }
 
+  const lateDays = Math.floor(
+    totalLateMinutes / DAY_MINUTES,
+  );
+
+  const lateMinutes =
+    totalLateMinutes % DAY_MINUTES;
+
+  const noPayDays =
+    noPay + lateDays;
+
   const leaveDays =
-    paid + sick + noPay;
+    paid + sick + noPayDays;
 
   const coveredDays =
-    attendedDays + leaveDays;
+    attendedDays + paid + sick + noPay;
 
   const basicBaseDays = Math.min(
     BASIC_DAYS,
@@ -419,13 +423,13 @@ export function calculateSalary(
     basicDailyRate * basicBaseDays;
 
   const noPayMinutes =
-    noPay * DAY_MINUTES;
+    noPayDays * DAY_MINUTES;
 
   /*
    * BASIC
    *
    * Paid/Sick leave retains Basic.
-   * Explicit No-pay, late and other missing Regular time
+   * No-pay, remaining late and other missing Regular time
    * reduce Basic.
    */
   const basicUnpaidMinutes =
@@ -438,15 +442,20 @@ export function calculateSalary(
     basicUnpaidMinutes * basicMinuteRate,
   );
 
-  const lateDays = Math.floor(
-    lateMinutes / DAY_MINUTES,
-  );
+  const earnedBasic = round(basic.after);
+  const otHourlyRate =
+    (earnedBasic / (BASIC_DAYS * 8)) * 1.5;
+  const doubleHourlyRate =
+    (earnedBasic / (BASIC_DAYS * 8)) * 2;
+  const otMinuteRate =
+    otHourlyRate / 60;
+  const doubleMinuteRate =
+    doubleHourlyRate / 60;
 
-  const extraLateMinutes =
-    lateMinutes % DAY_MINUTES;
+  const extraLateMinutes = lateMinutes;
 
   const deductionDays =
-    leaveDays + lateDays;
+    leaveDays;
 
   /*
    * ATTENDANCE ALLOWANCE
@@ -550,7 +559,7 @@ export function calculateSalary(
   );
 
   const earnings = {
-    basic: round(basic.after),
+    basic: earnedBasic,
 
     attendance: round(
       attendanceComponent.after,
@@ -630,7 +639,7 @@ export function calculateSalary(
     counts: {
       paid,
       sick,
-      noPay,
+      noPay: noPayDays,
       attendedDays,
       holidayDays,
       recordedDays: records.length,
@@ -660,8 +669,8 @@ export function calculateSalary(
       hourly: basicHourlyRate,
       basicMinute: basicMinuteRate,
 
-      ot: basicHourlyRate * 1.5,
-      double: basicHourlyRate * 2,
+      ot: otHourlyRate,
+      double: doubleHourlyRate,
 
       otMinute: otMinuteRate,
       doubleMinute: doubleMinuteRate,

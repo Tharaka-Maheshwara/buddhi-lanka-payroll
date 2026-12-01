@@ -37,6 +37,8 @@ Durations use integer minutes. Display uses HH:MM. Currency is rounded to two de
 - Drafts are estimates. No finalized payroll, advances ledger, payment records or PDF/export workflows yet.
 - A single personal leave interval is supported per day.
 - Shift and leave clock spans are calculated; late/regular/OT/unpaid durations require approval.
+- Each complete eight hours of monthly late time counts as one No-pay day; only the remainder stays as late time.
+- OT hourly rates use the month's Basic salary after deductions divided by 200, multiplied by 1.5 for normal OT or 2 for Double OT.
 - Attendance duplicate detection is a client guard, not a database uniqueness guarantee. Add deterministic employee/date document IDs or transactions before multi-admin use.
 - Security rules deny deletions and direct draft writes.
 - Firebase security rules and deployed Functions need emulator/integration tests against the chosen project before operational use.

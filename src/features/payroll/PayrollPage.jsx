@@ -229,7 +229,7 @@ function SalaryModal({
           duration(result.time.regularMinutes),
         ],
         [
-          "Arrival late + personal leave",
+          "Late time remaining after No-pay conversion",
           duration(result.time.lateMinutes),
         ],
         [
@@ -438,6 +438,8 @@ function SalaryModal({
 
               <p className="mb-3 text-xs leading-relaxed text-stone-500">
                 Basic uses 25 days. Allowances use 26 days.
+                OT rates use this month's Basic after deductions,
+                divided by 200.
                 Calculations retain full precision through the
                 final minute. Displayed amounts use two decimal
                 places.

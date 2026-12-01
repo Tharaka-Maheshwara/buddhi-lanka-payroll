@@ -346,7 +346,7 @@ async function createPaysheet(employee, period, result) {
   );
 
   row(
-    "Arrival late + personal leave",
+    "Late time remaining after No-pay conversion",
     duration(result.time.lateMinutes),
   );
 
