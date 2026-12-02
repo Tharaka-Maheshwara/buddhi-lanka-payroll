@@ -111,6 +111,8 @@ function SalaryModal({
   const [error, setError] = useState("");
 
   const currentSource = getSourceKey(employee, records);
+  const canDeductProductionBonus =
+    Number(employee.basic) === 45000;
 
   const currentInput = JSON.stringify({
     bonusDeduction,
@@ -308,24 +310,28 @@ function SalaryModal({
           onSubmit={calculate}
           className="space-y-4"
         >
-          <Field label="Production bonus deduction (LKR)">
-            <input
-              required
-              type="number"
-              min="0"
-              max={Number(employee.bonus) || 0}
-              step="0.01"
-              value={bonusDeduction}
-              onChange={(event) =>
-                changeDeduction(event.target.value)
-              }
-            />
-          </Field>
+          {canDeductProductionBonus && (
+            <>
+              <Field label="Production bonus deduction (LKR)">
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  max={Number(employee.bonus) || 0}
+                  step="0.01"
+                  value={bonusDeduction}
+                  onChange={(event) =>
+                    changeDeduction(event.target.value)
+                  }
+                />
+              </Field>
 
-          <p className="text-sm leading-relaxed text-stone-500">
-            Enter 0 if no manual bonus deduction applies.
-            The deduction cannot exceed the full production bonus.
-          </p>
+              <p className="text-sm leading-relaxed text-stone-500">
+                Enter 0 if no manual bonus deduction applies.
+                The deduction cannot exceed the full production bonus.
+              </p>
+            </>
+          )}
 
           {error && (
             <p
