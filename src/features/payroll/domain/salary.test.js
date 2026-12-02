@@ -65,6 +65,60 @@ describe("attendance-based salary calculation", () => {
     expect(result.earnings.double).toBeGreaterThan(0);
   });
 
+  it("counts holiday work in monthly salary bases", () => {
+    const employee = {
+      id: "employee-1",
+      basic: 30000,
+      attendance: 0,
+      travel: 6000,
+      meal: 7000,
+      bonus: 0,
+    };
+
+    const makeRecord = (day, status, overrides = {}) => ({
+      employee: employee.id,
+      date: `2026-11-${String(day).padStart(2, "0")}`,
+      status,
+      regular: 0,
+      late: 0,
+      leaveDuration: 0,
+      ot: 0,
+      double: 0,
+      ...overrides,
+    });
+
+    const records = [
+      ...Array.from({ length: 15 }, (_, index) =>
+        makeRecord(index + 1, "Present", {
+          regular: index === 0 ? 390 : 480,
+          late: index === 0 ? 90 : 0,
+          ot: [743, 744, 744][index] || 0,
+        }),
+      ),
+      makeRecord(16, "Paid leave"),
+      makeRecord(17, "Paid leave"),
+      ...Array.from({ length: 7 }, (_, index) =>
+        makeRecord(index + 18, "No pay"),
+      ),
+      ...Array.from({ length: 3 }, (_, index) =>
+        makeRecord(index + 25, "Holiday work", {
+          double: index === 0 ? 1080 : 0,
+        }),
+      ),
+    ];
+
+    const result = calculateSalary(employee, records);
+
+    expect(result.counts.coveredDays).toBe(27);
+    expect(result.counts.basicBaseDays).toBe(25);
+    expect(result.counts.allowanceBaseDays).toBe(26);
+    expect(result.earnings.basic).toBe(21375);
+    expect(result.earnings.meal).toBe(4526.44);
+    expect(result.earnings.ot).toBe(5960.95);
+    expect(result.earnings.double).toBe(3847.5);
+    expect(result.payable).toBe(35709.89);
+  });
+
   it("pays the full monthly production bonus without daily or late proration", () => {
     const result = calculateSalary(
       employeeWithProductionBonus,

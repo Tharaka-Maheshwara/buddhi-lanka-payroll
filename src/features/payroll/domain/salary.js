@@ -407,7 +407,11 @@ export function calculateSalary(
     paid + sick + noPayDays;
 
   const coveredDays =
-    attendedDays + paid + sick + noPay;
+    attendedDays +
+    paid +
+    sick +
+    noPay +
+    holidayDays;
 
   const basicBaseDays = Math.min(
     BASIC_DAYS,
