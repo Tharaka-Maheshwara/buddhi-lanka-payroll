@@ -51,6 +51,7 @@ const statuses = [
 ];
 
 const leaveStatuses = ["Paid leave", "Sick leave", "No pay"];
+const NO_PAY_DAY_MINUTES = 8 * 60;
 
 const previewFields = [
   ["late", "Arrival late"],
@@ -379,9 +380,21 @@ export function AttendancePage() {
       0,
     );
 
-  // Total Late = Arrival late + Personal leave late.
-  const totalLateMinutes =
-    totalMinutes("late") + totalMinutes("leaveDuration");
+  // Eight hours of accumulated lateness counts as a No pay day.
+  const totalLateMinutes = rows.reduce(
+    (total, record) =>
+      ["Present", "Partial day", "Half day"].includes(record.status)
+        ? total +
+          (Number(record.late) || 0) +
+          (Number(record.leaveDuration) || 0)
+        : total,
+    0,
+  );
+  const lateNoPayDays = Math.floor(
+    totalLateMinutes / NO_PAY_DAY_MINUTES,
+  );
+  const remainingLateMinutes =
+    totalLateMinutes % NO_PAY_DAY_MINUTES;
 
   const monthlyPaidLeaveDays = new Set(
     rows
@@ -395,9 +408,17 @@ export function AttendancePage() {
       .map((record) => record.date),
   ).size;
 
+  const monthlyNoPayLeaveDays = new Set(
+    rows
+      .filter((record) => record.status === "No pay")
+      .map((record) => record.date),
+  ).size;
+  const noPayLeaveDays =
+    monthlyNoPayLeaveDays + lateNoPayDays;
+
   const summaryCards = [
     ["Regular worked time", duration(totalMinutes("regular"))],
-    ["Total Late", duration(totalLateMinutes)],
+    ["Late time remaining", duration(remainingLateMinutes)],
     [
       "Paid leave",
       `${monthlyPaidLeaveDays} ${
@@ -408,6 +429,12 @@ export function AttendancePage() {
       "Sick leave",
       `${monthlySickLeaveDays} ${
         monthlySickLeaveDays === 1 ? "day" : "days"
+      }`,
+    ],
+    [
+      "No pay leave",
+      `${noPayLeaveDays} ${
+        noPayLeaveDays === 1 ? "day" : "days"
       }`,
     ],
     ["OT", duration(totalMinutes("ot"))],
@@ -842,7 +869,7 @@ export function AttendancePage() {
       </Field>
 
       {filter && (
-        <div className="my-6 grid grid-cols-2 gap-4 xl:grid-cols-6">
+        <div className="my-6 grid grid-cols-2 gap-4 xl:grid-cols-7">
           {summaryCards.map(([label, value]) => (
             <Stat key={label} label={label} value={value} />
           ))}
