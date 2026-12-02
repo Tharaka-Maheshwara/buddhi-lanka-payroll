@@ -424,7 +424,7 @@ function SalaryModal({
                 />
 
                 <SummaryCard
-                  label="Allowance base days / 26"
+                  label="Allowance calculation days / 26"
                   value={result.counts.allowanceBaseDays}
                 />
               </div>
@@ -445,10 +445,10 @@ function SalaryModal({
               <p className="mb-3 text-xs leading-relaxed text-stone-500">
                 Basic uses 25 days. Allowances use 26 days.
                 OT rates use this month's Basic after deductions,
-                divided by 200.
-                Calculations retain full precision through the
-                final minute. Displayed amounts use two decimal
-                places.
+                divided by 200, and are rounded to two decimal
+                places before payment is calculated. Allowances
+                use the full monthly amount before deductions.
+                Displayed amounts use two decimal places.
               </p>
 
               <dl>

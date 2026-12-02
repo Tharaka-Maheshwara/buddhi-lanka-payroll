@@ -1,6 +1,7 @@
 const BASIC_DAYS = 25;
 const ALLOWANCE_DAYS = 26;
-const DAY_MINUTES = 480;
+const HOURS_PER_DAY = 8;
+const DAY_MINUTES = HOURS_PER_DAY * 60;
 const EPF_RATE = 0.08;
 
 const WORKING_STATUSES = new Set([
@@ -20,6 +21,12 @@ function round(value) {
   return Math.round(
     (value + Number.EPSILON) * 100,
   ) / 100;
+}
+
+function roundToTenth(value) {
+  return Math.round(
+    (value + Number.EPSILON) * 10,
+  ) / 10;
 }
 
 function amount(value, label) {
@@ -124,6 +131,20 @@ function calculateComponent(
   };
 }
 
+function timeBasedPayment(
+  minutes,
+  hourlyRate,
+  minuteRate,
+) {
+  const wholeHours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  return round(
+    wholeHours * hourlyRate +
+      remainingMinutes * minuteRate,
+  );
+}
+
 export function calculateSalary(
   employee,
   records,
@@ -192,12 +213,12 @@ export function calculateSalary(
   const epfEnabled =
     employee.epfEnabled === true;
 
-  // Keep full precision during calculations.
+  // Keep Basic-rate precision through the deduction calculation.
   const basicDailyRate =
     monthlyBasic / BASIC_DAYS;
 
   const basicHourlyRate =
-    basicDailyRate / 8;
+    basicDailyRate / HOURS_PER_DAY;
 
   const basicMinuteRate =
     basicHourlyRate / 60;
@@ -209,16 +230,29 @@ export function calculateSalary(
     attendanceDailyRate / DAY_MINUTES;
 
   const travelDailyRate =
-    monthlyTravel / ALLOWANCE_DAYS;
+    round(monthlyTravel / ALLOWANCE_DAYS);
 
   const mealDailyRate =
-    monthlyMeal / ALLOWANCE_DAYS;
+    round(monthlyMeal / ALLOWANCE_DAYS);
+
+  // Match the manual worksheet's displayed rate precision.
+  const travelHourlyRate = roundToTenth(
+    monthlyTravel / ALLOWANCE_DAYS / HOURS_PER_DAY,
+  );
+
+  const mealHourlyRate = round(
+    monthlyMeal / ALLOWANCE_DAYS / HOURS_PER_DAY,
+  );
 
   const travelMinuteRate =
-    travelDailyRate / DAY_MINUTES;
+    roundToTenth(
+      monthlyTravel / ALLOWANCE_DAYS / DAY_MINUTES,
+    );
 
   const mealMinuteRate =
-    mealDailyRate / DAY_MINUTES;
+    roundToTenth(
+      monthlyMeal / ALLOWANCE_DAYS / DAY_MINUTES,
+    );
 
   // Preserve the existing employee-type identification.
   const is45000Type =
@@ -418,10 +452,8 @@ export function calculateSalary(
     coveredDays,
   );
 
-  const allowanceBaseDays = Math.min(
-    ALLOWANCE_DAYS,
-    coveredDays,
-  );
+  const allowanceBaseDays =
+    ALLOWANCE_DAYS;
 
   const basicBefore =
     basicDailyRate * basicBaseDays;
@@ -433,13 +465,11 @@ export function calculateSalary(
    * BASIC
    *
    * Paid/Sick leave retains Basic.
-   * No-pay, remaining late and other missing Regular time
-   * reduce Basic.
+   * No-pay and remaining late time reduce Basic.
    */
   const basicUnpaidMinutes =
     noPayMinutes +
-    lateMinutes +
-    otherMissingRegularMinutes;
+    lateMinutes;
 
   const basic = calculateComponent(
     basicBefore,
@@ -447,14 +477,20 @@ export function calculateSalary(
   );
 
   const earnedBasic = round(basic.after);
-  const otHourlyRate =
-    (earnedBasic / (BASIC_DAYS * 8)) * 1.5;
-  const doubleHourlyRate =
-    (earnedBasic / (BASIC_DAYS * 8)) * 2;
-  const otMinuteRate =
-    otHourlyRate / 60;
-  const doubleMinuteRate =
-    doubleHourlyRate / 60;
+  const basicHourlyRateAfterDeductions =
+    earnedBasic / (BASIC_DAYS * HOURS_PER_DAY);
+  const otHourlyRate = round(
+    basicHourlyRateAfterDeductions * 1.5,
+  );
+  const doubleHourlyRate = round(
+    basicHourlyRateAfterDeductions * 2,
+  );
+  const otMinuteRate = round(
+    otHourlyRate / 60,
+  );
+  const doubleMinuteRate = round(
+    doubleHourlyRate / 60,
+  );
 
   const extraLateMinutes = lateMinutes;
 
@@ -480,7 +516,7 @@ export function calculateSalary(
   ];
 
   const attendanceBefore = is45000Type
-    ? attendanceDailyRate * allowanceBaseDays
+    ? monthlyAttendance
     : 0;
 
   const attendanceLateRequested = is45000Type
@@ -521,27 +557,37 @@ export function calculateSalary(
       ];
 
   const travelBefore =
-    travelDailyRate * allowanceBaseDays;
+    monthlyTravel;
 
   const travelLeaveDeduction = is45000Type
     ? travelDailyRate * leaveDays
     : 0;
+  const travelLateDeduction = timeBasedPayment(
+    lateMinutes,
+    travelHourlyRate,
+    travelMinuteRate,
+  );
 
   const travel = calculateComponent(
     travelBefore,
     travelLeaveDeduction +
-      lateMinutes * travelMinuteRate,
+      travelLateDeduction,
     requestedTravelPenalty,
   );
 
   // MEAL
   const mealBefore =
-    mealDailyRate * allowanceBaseDays;
+    monthlyMeal;
+  const mealLateDeduction = timeBasedPayment(
+    lateMinutes,
+    mealHourlyRate,
+    mealMinuteRate,
+  );
 
   const meal = calculateComponent(
     mealBefore,
     mealDailyRate * leaveDays +
-      lateMinutes * mealMinuteRate,
+      mealLateDeduction,
   );
 
   // PRODUCTION BONUS
@@ -581,12 +627,16 @@ export function calculateSalary(
       ),
     ),
 
-    ot: round(
-      otMinutes * otMinuteRate,
+    ot: timeBasedPayment(
+      otMinutes,
+      otHourlyRate,
+      otMinuteRate,
     ),
 
-    double: round(
-      doubleMinutes * doubleMinuteRate,
+    double: timeBasedPayment(
+      doubleMinutes,
+      doubleHourlyRate,
+      doubleMinuteRate,
     ),
   };
 
@@ -601,10 +651,10 @@ export function calculateSalary(
   /*
    * EMPLOYEE EPF
    *
-   * Checked: deduct 8% from Basic after deductions.
+   * Checked: deduct 8% from gross earnings.
    * Unchecked or missing: deduct zero.
    */
-  const epfBase = earnings.basic;
+  const epfBase = gross;
 
   const epf = epfEnabled
     ? round(epfBase * EPF_RATE)

@@ -113,10 +113,100 @@ describe("attendance-based salary calculation", () => {
     expect(result.counts.basicBaseDays).toBe(25);
     expect(result.counts.allowanceBaseDays).toBe(26);
     expect(result.earnings.basic).toBe(21375);
-    expect(result.earnings.meal).toBe(4526.44);
-    expect(result.earnings.ot).toBe(5960.95);
+    expect(result.earnings.meal).toBe(4525.28);
+    expect(result.earnings.ot).toBe(5960.84);
+    expect(result.rates.double).toBe(213.75);
     expect(result.earnings.double).toBe(3847.5);
-    expect(result.payable).toBe(35709.89);
+    expect(result.payable).toBe(35708.62);
+  });
+
+  it("calculates the 45,000-basic case and EPF from gross", () => {
+    const employee = {
+      id: "employee-4",
+      basic: 45000,
+      attendance: 20000,
+      travel: 10000,
+      meal: 7000,
+      bonus: 15000,
+      epfEnabled: true,
+    };
+
+    const makeRecord = (date, status, overrides = {}) => ({
+      employee: employee.id,
+      date: `2026-11-${date}`,
+      status,
+      regular: 0,
+      late: 0,
+      leaveDuration: 0,
+      ot: 0,
+      double: 0,
+      ...overrides,
+    });
+
+    const records = [
+      makeRecord("02", "Present", {
+        regular: 12,
+        late: 375,
+        leaveDuration: 18,
+        ot: 840,
+      }),
+      ...["03", "04", "05", "06", "09", "10", "11", "12", "13", "16", "17", "18"].map(
+        date =>
+          makeRecord(date, "Present", {
+            regular: 480,
+          }),
+      ),
+      makeRecord("07", "Present", {
+        regular: 300,
+      }),
+      makeRecord("19", "Paid leave"),
+      makeRecord("20", "Paid leave"),
+      ...["21", "23", "24", "25", "26", "27", "28", "30"].map(
+        date => makeRecord(date, "No pay"),
+      ),
+      makeRecord("29", "Holiday work", {
+        double: 380,
+      }),
+    ];
+
+    const result = calculateSalary(employee, records);
+    const dailyBasic = employee.basic / 25;
+    const expectedBasic =
+      employee.basic -
+      (8 * 480 + 6 * 60 + 33) *
+        (dailyBasic / 480);
+    const expectedDoubleRate = Math.round(
+      (expectedBasic / 200 * 2 + Number.EPSILON) * 100,
+    ) / 100;
+    const expectedDoubleMinuteRate = Math.round(
+      (expectedDoubleRate / 60 + Number.EPSILON) * 100,
+    ) / 100;
+    const expectedDoublePayment =
+      Math.round(
+        (
+          6 * expectedDoubleRate +
+          20 * expectedDoubleMinuteRate +
+          Number.EPSILON
+        ) * 100,
+      ) / 100;
+
+    expect(result.time.otherMissingRegularMinutes).toBe(75);
+    expect(result.time.basicUnpaidMinutes).toBe(4233);
+    expect(result.counts.noPay).toBe(8);
+    expect(result.counts.allowanceBaseDays).toBe(26);
+    expect(result.earnings.basic).toBe(expectedBasic);
+    expect(result.earnings.attendance).toBe(0);
+    expect(result.earnings.travel).toBe(5838.8);
+    expect(result.earnings.meal).toBe(4086);
+    expect(result.rates.ot).toBe(218.45);
+    expect(result.rates.double).toBe(expectedDoubleRate);
+    expect(result.rates.doubleMinute).toBe(expectedDoubleMinuteRate);
+    expect(result.earnings.ot).toBe(3058.3);
+    expect(result.earnings.double).toBe(expectedDoublePayment);
+    expect(result.gross).toBe(58953.91);
+    expect(result.epf.base).toBe(result.gross);
+    expect(result.deductions.epf).toBe(4716.31);
+    expect(result.payable).toBe(54237.6);
   });
 
   it("pays the full monthly production bonus without daily or late proration", () => {
@@ -143,7 +233,7 @@ describe("attendance-based salary calculation", () => {
     );
 
     expect(result.earnings.basic).toBe(1575);
-    expect(result.rates.ot).toBe(11.8125);
+    expect(result.rates.ot).toBe(11.81);
     expect(result.rates.double).toBe(15.75);
     expect(result.earnings.ot).toBe(11.81);
     expect(result.earnings.double).toBe(15.75);

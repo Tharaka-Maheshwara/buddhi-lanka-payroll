@@ -113,7 +113,7 @@ function validateResult(employee, period, result) {
 
   if (
     Math.abs(expectedGross - result.gross) > 0.011 ||
-    Math.abs(result.epf.base - result.earnings.basic) > 0.011 ||
+    Math.abs(result.epf.base - result.gross) > 0.011 ||
     Math.abs(expectedEPF - result.deductions.epf) > 0.011 ||
     Math.abs(result.epf.amount - result.deductions.epf) > 0.011 ||
     Math.abs(expectedDeductions - result.totalDeductions) > 0.011 ||
@@ -482,7 +482,7 @@ async function createPaysheet(employee, period, result) {
 
   if (result.epf.enabled) {
     row(
-      "EPF base: basic after deductions",
+      "EPF base: gross salary",
       currency(result.epf.base),
     );
 
