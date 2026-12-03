@@ -457,10 +457,12 @@ export function calculateSalary(
     noPay +
     holidayDays;
 
-  const basicBaseDays = Math.min(
-    BASIC_DAYS,
-    coveredDays,
-  );
+  // The manual method treats 24 covered days as a full salary month.
+  const isNearFullMonth =
+    coveredDays >= BASIC_DAYS - 1;
+  const basicBaseDays = isNearFullMonth
+    ? BASIC_DAYS
+    : Math.min(BASIC_DAYS, coveredDays);
 
   const allowanceBaseDays =
     ALLOWANCE_DAYS;
@@ -510,14 +512,14 @@ export function calculateSalary(
     leaveDays;
 
   /*
-   * ATTENDANCE ALLOWANCE
-   *
-   * Late/early departure + Personal leave + other missing
-   * Regular time.
+   * Near-full months use the manual calculation: apply the
+   * cumulative day penalty without a separate time deduction.
    */
   const attendanceDeductibleMinutes =
-    lateMinutes +
-    otherMissingRegularMinutes;
+    isNearFullMonth
+      ? 0
+      : lateMinutes +
+        otherMissingRegularMinutes;
 
   const attendancePenalties = [
     0,
