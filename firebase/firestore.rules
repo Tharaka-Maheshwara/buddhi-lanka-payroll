@@ -125,7 +125,6 @@ service cloud.firestore {
           'Present',
           'Paid leave',
           'Sick leave',
-          'Partial day',
           'No pay',
           'Holiday work'
         ]

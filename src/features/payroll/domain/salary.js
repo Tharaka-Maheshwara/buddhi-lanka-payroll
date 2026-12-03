@@ -269,7 +269,7 @@ export function calculateSalary(
   let holidayDays = 0;
 
   let regularMinutes = 0;
-  let arrivalLate = 0;
+  let lateTime = 0;
   let personalLeave = 0;
   let totalLateMinutes = 0;
 
@@ -355,7 +355,7 @@ export function calculateSalary(
 
     const late = minutes(
       record.late,
-      "Arrival late",
+      "Late / early departure",
     );
 
     const leave = minutes(
@@ -403,7 +403,7 @@ export function calculateSalary(
 
     attendedDays++;
 
-    arrivalLate += late;
+    lateTime += late;
     personalLeave += leave;
     regularMinutes += regular;
     totalLateMinutes += late + leave;
@@ -512,8 +512,8 @@ export function calculateSalary(
   /*
    * ATTENDANCE ALLOWANCE
    *
-   * Arrival late + Personal leave + other missing
-   * Regular time, including early departure.
+   * Late/early departure + Personal leave + other missing
+   * Regular time.
    */
   const attendanceDeductibleMinutes =
     lateMinutes +
@@ -719,7 +719,7 @@ export function calculateSalary(
 
     time: {
       regularMinutes,
-      arrivalLate,
+      lateTime,
       personalLeave,
       lateMinutes,
       extraLateMinutes,

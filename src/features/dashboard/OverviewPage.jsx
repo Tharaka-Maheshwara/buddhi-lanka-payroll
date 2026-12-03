@@ -65,8 +65,8 @@ function getCategory(record) {
 function statusLabel(record) {
   if (!record) return "Not recorded";
 
-  if (record.status === "Partial day") {
-    return "Half day";
+  if (record.status === "Partial day" || record.status === "Half day") {
+    return "Present";
   }
 
   return record.status || "Not recorded";
@@ -126,7 +126,7 @@ export function OverviewPage() {
       const record = recordsByEmployee.get(employee.id);
       const category = getCategory(record);
 
-      const arrivalLate = Math.max(
+      const lateTime = Math.max(
         0,
         Number(record?.late) || 0,
       );
@@ -135,8 +135,8 @@ export function OverviewPage() {
         employee,
         record,
         category,
-        arrivalLate,
-        isLate: category === "present" && arrivalLate > 0,
+        lateTime,
+        isLate: category === "present" && lateTime > 0,
       };
     })
     .sort((a, b) =>
@@ -292,7 +292,7 @@ export function OverviewPage() {
               <option value="all">All employees</option>
               <option value="present">Present</option>
               <option value="absent">Absent</option>
-              <option value="late">Arrived late</option>
+              <option value="late">Late / early departure</option>
               <option value="unrecorded">Not recorded</option>
             </select>
           </Field>
@@ -306,7 +306,7 @@ export function OverviewPage() {
                 <th>Role</th>
                 <th>Attendance type</th>
                 <th>In time</th>
-                <th>Arrival late</th>
+                <th>Late / early departure</th>
                 <th>Out time</th>
               </tr>
             </thead>
@@ -319,7 +319,7 @@ export function OverviewPage() {
                     employee,
                     record,
                     category,
-                    arrivalLate,
+                    lateTime,
                     isLate,
                   } = row;
 
@@ -354,7 +354,7 @@ export function OverviewPage() {
 
                       <td className="whitespace-nowrap">
                         {category === "present"
-                          ? duration(arrivalLate)
+                          ? duration(lateTime)
                           : "—"}
                       </td>
 

@@ -293,7 +293,7 @@ function SalaryModal({
           />
 
           <SummaryCard
-            label="Arrival late + personal leave"
+            label="Late / early departure + personal leave"
             value={duration(recordedLate)}
           />
 

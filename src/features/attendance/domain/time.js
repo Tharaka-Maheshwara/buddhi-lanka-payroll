@@ -324,12 +324,6 @@ export function calculateAttendance(record) {
     0,
   );
 
-  const earlyDeparture = Math.max(
-    0,
-    schedule.regularEnd -
-      Math.max(schedule.start, details.end),
-  );
-
   const hasRegularOverlap =
     overlap(
       details.start,
@@ -338,13 +332,22 @@ export function calculateAttendance(record) {
       schedule.regularEnd,
     ) > 0;
 
+  const earlyDeparture = hasRegularOverlap
+    ? Math.max(
+        0,
+        schedule.regularEnd -
+          Math.max(schedule.start, details.end),
+      )
+    : 0;
+
+  const lateTime = late + earlyDeparture;
+
   const regular = hasRegularOverlap
     ? Math.max(
         0,
         schedule.regularMinutes -
-          late -
+          lateTime -
           regularLeave -
-          earlyDeparture -
           details.breakMinutes,
       )
     : 0;
@@ -384,7 +387,7 @@ export function calculateAttendance(record) {
     eveningOT;
 
   return {
-    late,
+    late: lateTime,
     leaveDuration: details.leave,
     regular,
     ot,

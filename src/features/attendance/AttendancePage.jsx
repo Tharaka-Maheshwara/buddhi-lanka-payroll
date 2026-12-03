@@ -47,7 +47,6 @@ const statuses = [
   ["Present", "Present"],
   ["Paid leave", "Paid leave"],
   ["Sick leave", "Sick leave"],
-  ["Partial day", "Half day"],
   ["No pay", "No pay"],
 ];
 
@@ -55,7 +54,7 @@ const leaveStatuses = ["Paid leave", "Sick leave", "No pay"];
 const NO_PAY_DAY_MINUTES = 8 * 60;
 
 const previewFields = [
-  ["late", "Arrival late"],
+  ["late", "Late / early departure"],
   ["leaveDuration", "Personal leave late"],
   ["regular", "Regular worked time"],
   ["ot", "OT"],
@@ -574,8 +573,8 @@ export function AttendancePage() {
           ...blank,
           ...record,
           status:
-            record.status === "Half day"
-              ? "Partial day"
+            ["Half day", "Partial day"].includes(record.status)
+              ? "Present"
               : isHolidayWorkDate(record.date)
                 ? "Holiday work"
                 : record.status === "Holiday work"
@@ -905,11 +904,11 @@ export function AttendancePage() {
               <th rowSpan={2}>Date</th>
               <th rowSpan={2}>Employee</th>
               <th rowSpan={2}>In time</th>
-              <th rowSpan={2}>Late time</th>
+              <th rowSpan={2}>Late / early departure</th>
               <th colSpan={2} className="text-center">
                 Personal leave
               </th>
-              <th rowSpan={2}>Late time</th>
+              <th rowSpan={2}>Personal leave late</th>
               <th rowSpan={2}>Out time</th>
               <th rowSpan={2}>Regular worked time</th>
               <th rowSpan={2}>OT</th>
@@ -981,8 +980,8 @@ export function AttendancePage() {
                   </td>
 
                   <td>
-                    {record.status === "Partial day"
-                      ? "Half day"
+                    {["Half day", "Partial day"].includes(record.status)
+                      ? "Present"
                       : record.status}
                   </td>
 

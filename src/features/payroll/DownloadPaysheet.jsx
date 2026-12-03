@@ -336,8 +336,8 @@ async function createPaysheet(employee, period, result) {
   );
 
   row(
-    "Arrival late",
-    duration(result.time.arrivalLate),
+    "Late / early departure",
+    duration(result.time.lateTime),
   );
 
   row(

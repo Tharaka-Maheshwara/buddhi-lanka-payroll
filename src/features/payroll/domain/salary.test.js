@@ -58,7 +58,7 @@ describe("attendance-based salary calculation", () => {
       ],
     );
 
-    expect(result.time.arrivalLate).toBe(0);
+    expect(result.time.lateTime).toBe(0);
     expect(result.time.personalLeave).toBe(0);
     expect(result.time.lateMinutes).toBe(0);
     expect(result.time.doubleMinutes).toBe(450);

@@ -7,6 +7,21 @@ describe('attendance clock calculation',()=>{
  it('rejects leave outside the shift',()=>expect(()=>calculateClock({inTime:'08:00',outTime:'17:00',leaveOut:'07:00',leaveIn:'09:00'})).toThrow());
  it('rejects unpaired leave times',()=>expect(()=>calculateClock({inTime:'08:00',outTime:'17:00',leaveOut:'09:00'})).toThrow());
  it('rejects excessive breaks',()=>expect(()=>calculateClock({inTime:'08:00',outTime:'09:00',breakMinutes:90})).toThrow());
+ it('adds early departure to late time and reduces regular time',()=>{
+  expect(calculateAttendance({date:'2026-11-02',status:'Present',inTime:'08:30',outTime:'15:30'})).toMatchObject({
+   late:120,
+   regular:360,
+   ot:0,
+   double:0,
+  });
+ });
+ it('does not count morning overtime as early departure',()=>{
+  expect(calculateAttendance({date:'2026-11-02',status:'Present',inTime:'06:30',outTime:'08:00'})).toMatchObject({
+   late:0,
+   regular:0,
+   ot:90,
+  });
+ });
  it('does not record late time for holiday work',()=>{
   expect(calculateAttendance({date:'2026-11-14',status:'Holiday work',inTime:'09:00',outTime:'17:30'})).toMatchObject({
    late:0,
