@@ -25,7 +25,7 @@ The local demo can be enabled by anyone running their own copy; it contains only
 ## Data model
 
 employees/{employeeId}: profile, basic, attendance, travel, meal, bonus.
-attendance/{entryId}: employee reference, date, clock times, personal leave, approved durations.
+attendance/{entryId}: employee reference, date, salary advance, clock times, personal leave, approved durations.
 settings/payroll: days, hours, OT and double-pay multipliers.
 drafts/{period_employeeId}: server-calculated draft totals, rule snapshot, actor and timestamp.
 
@@ -34,7 +34,7 @@ Durations use integer minutes. Display uses HH:MM. Currency is rounded to two de
 ## Known limits and next milestones
 
 - Salary profiles are current values; effective-date history is not implemented.
-- Drafts are estimates. No finalized payroll, advances ledger, payment records or PDF/export workflows yet.
+- Attendance can record advances and monthly draft payroll deducts their total. Drafts are estimates; no finalized payroll, advances ledger, or payment records yet.
 - A single personal leave interval is supported per day.
 - Shift and leave clock spans are calculated; late/regular/OT/unpaid durations require approval.
 - Each complete eight hours of monthly late time counts as one No-pay day; only the remainder stays as late time.

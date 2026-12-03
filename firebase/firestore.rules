@@ -5,8 +5,9 @@ service cloud.firestore {
 
     function admin() {
       return request.auth != null
-        && get(/databases/$(database)/documents/access/admin).data.enabled == true
-        && get(/databases/$(database)/documents/access/admin).data.uid == request.auth.uid;
+        && get(
+          /databases/$(database)/documents/access/$(request.auth.uid)
+        ).data.enabled == true;
     }
 
     function money(value) {
@@ -29,16 +30,18 @@ service cloud.firestore {
         );
     }
 
-    match /access/admin {
+    match /access/{userId} {
       allow get: if request.auth != null
-        && resource.data.enabled == true
-        && resource.data.uid == request.auth.uid;
+        && request.auth.uid == userId
+        && resource.data.enabled == true;
 
       allow list, write: if false;
     }
 
     match /employees/{id} {
       allow read: if admin();
+
+      allow delete: if admin();
 
       allow create, update: if admin()
         && request.resource.data.keys().hasOnly([
@@ -50,6 +53,7 @@ service cloud.firestore {
           'travel',
           'meal',
           'bonus',
+          'epfEnabled',
           'updatedAt'
         ])
         && request.resource.data.id == id
@@ -65,22 +69,31 @@ service cloud.firestore {
         && money(request.resource.data.attendance)
         && money(request.resource.data.travel)
         && money(request.resource.data.meal)
-        && money(request.resource.data.bonus);
+        && money(request.resource.data.bonus)
+
+        && (
+          !('epfEnabled' in request.resource.data)
+          || request.resource.data.epfEnabled is bool
+        );
     }
 
     match /attendance/{id} {
       allow read: if admin();
+
+      allow delete: if admin();
 
       allow create, update: if admin()
         && request.resource.data.keys().hasOnly([
           'id',
           'employee',
           'date',
+          'advance',
           'status',
           'inTime',
           'outTime',
           'leaveOut',
           'leaveIn',
+          'personalLeaves',
           'overnight',
           'breakMinutes',
           'regular',
@@ -103,13 +116,18 @@ service cloud.firestore {
           '^[0-9]{4}-(0[1-9]|1[0-2])-[0-3][0-9]$'
         )
 
+        && (
+          !request.resource.data.keys().hasAny(['advance'])
+          || money(request.resource.data.advance)
+        )
+
         && request.resource.data.status in [
           'Present',
           'Paid leave',
           'Sick leave',
-          'Half day',
+          'Partial day',
           'No pay',
-          'Holiday work(OOT)'
+          'Holiday work'
         ]
 
         && request.resource.data.overnight is bool
@@ -118,6 +136,14 @@ service cloud.firestore {
         && clock(request.resource.data.outTime)
         && clock(request.resource.data.leaveOut)
         && clock(request.resource.data.leaveIn)
+
+        && (
+          !('personalLeaves' in request.resource.data)
+          || (
+            request.resource.data.personalLeaves is list
+            && request.resource.data.personalLeaves.size() <= 20
+          )
+        )
 
         && minute(request.resource.data.breakMinutes)
         && minute(request.resource.data.regular)

@@ -91,6 +91,7 @@ function getSourceKey(employee, records) {
         record.leaveDuration,
         record.ot,
         record.double,
+        record.advance,
       ])
       .sort((a, b) =>
         String(a[0]).localeCompare(String(b[0])),
@@ -611,6 +612,12 @@ function SalaryModal({
                     Employee EPF: Not selected — no deduction
                   </p>
                 )}
+
+                <AmountRow
+                  label="Salary advances"
+                  value={result.deductions.advance}
+                  deduction
+                />
 
                 <div className="flex justify-between gap-4 border-t border-stone-200 pt-4 font-semibold text-emerald-900">
                   <dt>Net payable</dt>

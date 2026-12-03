@@ -198,7 +198,7 @@ export function calculateSalary(
     "production bonus deduction",
   );
 
-  const advance = amount(
+  const advanceAdjustment = amount(
     adjustments.advance ?? 0,
     "advance",
   );
@@ -275,6 +275,7 @@ export function calculateSalary(
 
   let otMinutes = 0;
   let doubleMinutes = 0;
+  let attendanceAdvances = 0;
 
   let otherMissingRegularMinutes = 0;
 
@@ -298,6 +299,11 @@ export function calculateSalary(
         "Attendance records contain another employee.",
       );
     }
+
+    attendanceAdvances += amount(
+      record.advance ?? 0,
+      "attendance advance",
+    );
 
     const recordPeriod =
       record.date.slice(0, 7);
@@ -426,6 +432,10 @@ export function calculateSalary(
       expectedAfterLate - regular,
     );
   }
+
+  const advance = round(
+    advanceAdjustment + attendanceAdvances,
+  );
 
   const lateDays = Math.floor(
     totalLateMinutes / DAY_MINUTES,

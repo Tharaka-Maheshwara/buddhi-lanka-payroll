@@ -13,7 +13,7 @@ import {
   Message,
 } from "../../shared/ui";
 import { Modal } from "../../shared/ui/Modal";
-import { duration } from "../../shared/utils/format";
+import { duration, money } from "../../shared/utils/format";
 import {
   getSriLankanHoliday,
 } from "../../data/sriLankanHolidays";
@@ -26,6 +26,7 @@ import {
 const blank = {
   employee: "",
   date: "",
+  advance: 0,
   status: "Present",
   inTime: "",
   outTime: "",
@@ -439,6 +440,13 @@ export function AttendancePage() {
     ],
     ["OT", duration(totalMinutes("ot"))],
     ["Double OT", duration(totalMinutes("double"))],
+    [
+      "Salary advances",
+      money(rows.reduce(
+        (total, record) => total + (Number(record.advance) || 0),
+        0,
+      )),
+    ],
   ];
 
   const hasSelectedEmployee = Boolean(
@@ -764,6 +772,18 @@ export function AttendancePage() {
         };
       }
 
+      const advance = Number(dateAdjustedEntry.advance ?? 0);
+      if (
+        !Number.isFinite(advance) ||
+        advance < 0 ||
+        advance > 100000000
+      ) {
+        throw new Error(
+          "Salary advance must be between LKR 0 and LKR 100,000,000.",
+        );
+      }
+
+      savingEntry = { ...savingEntry, advance };
       validateDurations(savingEntry);
       await saveRecord(savingEntry);
 
@@ -894,6 +914,7 @@ export function AttendancePage() {
               <th rowSpan={2}>Regular worked time</th>
               <th rowSpan={2}>OT</th>
               <th rowSpan={2}>Double OT</th>
+              <th rowSpan={2}>Salary advance</th>
               <th rowSpan={2}>Attendance type</th>
               <th rowSpan={2}>Actions</th>
             </tr>
@@ -954,6 +975,10 @@ export function AttendancePage() {
                       {displayWorkDuration(record, key)}
                     </td>
                   ))}
+
+                  <td className="whitespace-nowrap">
+                    {money(Number(record.advance) || 0)}
+                  </td>
 
                   <td>
                     {record.status === "Partial day"
@@ -1145,6 +1170,24 @@ export function AttendancePage() {
                       </div>
                     )}
                   </div>
+                </div>
+
+                <div className="mt-4">
+                  <Field label="Salary advance (LKR)">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100000000"
+                      step="0.01"
+                      value={entry.advance ?? 0}
+                      onChange={(event) =>
+                        update("advance", event.target.value)
+                      }
+                    />
+                  </Field>
+                  <p className="mt-1 text-xs text-stone-500">
+                    This amount will be deducted from the employee’s calculated monthly salary.
+                  </p>
                 </div>
 
                 {!hasSelectedEmployee && (

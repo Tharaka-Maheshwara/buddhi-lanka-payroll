@@ -7,6 +7,7 @@ React, Firebase and Tailwind starter using the approved dark-green payroll desig
 - Responsive sidebar and dashboard.
 - Employee add/edit forms and attendance add/edit register.
 - Arrival/departure, personal leave Out/In, automatic leave duration and clock validation.
+- Daily salary advance recording with monthly payroll deduction.
 - Approved regular, late, OT, double OT and unpaid minute inputs.
 - Draft salary preview and calculation settings.
 - Email/password login and administrator claim checks.
@@ -14,7 +15,7 @@ React, Firebase and Tailwind starter using the approved dark-green payroll desig
 - Callable server draft calculation and administrator provisioning script.
 - Explicit local demo mode, unit tests and Firebase Hosting configuration.
 
-This starter does not yet include the prototype's advance adjustments, CSV/PDF exports, payroll finalization, effective salary history or payment ledger. See docs/ARCHITECTURE.md for the next milestones. No Firebase project has been created or deployed by this deliverable.
+This starter does not yet include payroll finalization, effective salary history or a payment ledger. See docs/ARCHITECTURE.md for the next milestones. No Firebase project has been created or deployed by this deliverable.
 
 ## 1 Start locally
 
