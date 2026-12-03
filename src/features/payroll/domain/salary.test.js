@@ -209,15 +209,48 @@ describe("attendance-based salary calculation", () => {
     expect(result.payable).toBe(54237.6);
   });
 
-  it("pays the full monthly production bonus without daily or late proration", () => {
+  it("prorates the production bonus by Basic days", () => {
     const result = calculateSalary(
       employeeWithProductionBonus,
       attendanceWithLateTime,
     );
 
-    expect(result.earnedBeforeDeductions.bonus).toBe(15000);
-    expect(result.earnings.bonus).toBe(15000);
+    expect(result.earnedBeforeDeductions.bonus).toBe(600);
+    expect(result.earnings.bonus).toBe(600);
     expect(result.deductions.bonusLate).toBe(0);
+  });
+
+  it("prorates all monthly earnings by covered Basic days", () => {
+    const employee = {
+      id: "employee-partial-month",
+      basic: 45000,
+      attendance: 20000,
+      travel: 10000,
+      meal: 7000,
+      bonus: 15000,
+    };
+    const records = Array.from({ length: 7 }, (_, index) => ({
+      employee: employee.id,
+      date: `2026-11-${String(index + 2).padStart(2, "0")}`,
+      status: "Present",
+      regular: 480,
+      late: 0,
+      leaveDuration: 0,
+      ot: 0,
+      double: 0,
+    }));
+
+    const result = calculateSalary(employee, records);
+
+    expect(result.counts.prorationDays).toBe(7);
+    expect(result.earnedBeforeDeductions).toMatchObject({
+      basic: 12600,
+      attendance: 5600,
+      travel: 2800,
+      meal: 1960,
+      bonus: 4200,
+    });
+    expect(result.gross).toBe(27160);
   });
 
   it("calculates OT rates from the basic salary remaining after deductions", () => {
@@ -344,22 +377,24 @@ describe("attendance-based salary calculation", () => {
     expect(belowThreshold.counts.noPay).toBe(1);
   });
 
-  it("allows deducting the full production bonus but rejects a larger deduction", () => {
+  it("caps a manual bonus deduction at the prorated bonus", () => {
     const result = calculateSalary(
       employeeWithProductionBonus,
       attendanceWithLateTime,
-      { bonusDeduction: 15000 },
+      { bonusDeduction: 600 },
     );
 
     expect(result.earnings.bonus).toBe(0);
-    expect(result.deductions.bonusManual).toBe(15000);
+    expect(result.deductions.bonusManual).toBe(600);
 
     expect(() =>
       calculateSalary(
         employeeWithProductionBonus,
         attendanceWithLateTime,
-        { bonusDeduction: 15000.01 },
+        { bonusDeduction: 600.01 },
       ),
-    ).toThrow("Production bonus deduction cannot exceed LKR 15000.00.");
+    ).toThrow(
+      "Production bonus deduction cannot exceed the prorated bonus of LKR 600.00.",
+    );
   });
 });

@@ -425,8 +425,12 @@ function SalaryModal({
                 />
 
                 <SummaryCard
-                  label="Allowance calculation days / 26"
+                  label="Allowance rate divisor"
                   value={result.counts.allowanceBaseDays}
+                />
+                <SummaryCard
+                  label="Monthly earnings proration days / 25"
+                  value={result.counts.prorationDays}
                 />
               </div>
 
@@ -444,11 +448,13 @@ function SalaryModal({
               </h3>
 
               <p className="mb-3 text-xs leading-relaxed text-stone-500">
-                Basic uses 25 days. Allowances use 26 days.
+                Basic and monthly earnings proration use 25 days.
+                Allowance deduction rates use 26 days.
                 OT rates use this month's Basic after deductions,
                 divided by 200, and are rounded to two decimal
-                places before payment is calculated. Allowances
-                use the full monthly amount before deductions.
+                places before payment is calculated. Attendance,
+                travel, meal allowances and production bonus are
+                prorated by the Basic base days before deductions.
                 Displayed amounts use two decimal places.
               </p>
 

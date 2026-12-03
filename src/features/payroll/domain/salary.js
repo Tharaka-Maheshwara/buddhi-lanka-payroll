@@ -467,6 +467,8 @@ export function calculateSalary(
 
   const basicBefore =
     basicDailyRate * basicBaseDays;
+  const monthlyProrationFactor =
+    basicBaseDays / BASIC_DAYS;
 
   const noPayMinutes =
     noPayDays * DAY_MINUTES;
@@ -526,7 +528,7 @@ export function calculateSalary(
   ];
 
   const attendanceBefore = is45000Type
-    ? monthlyAttendance
+    ? monthlyAttendance * monthlyProrationFactor
     : 0;
 
   const attendanceLateRequested = is45000Type
@@ -567,7 +569,7 @@ export function calculateSalary(
       ];
 
   const travelBefore =
-    monthlyTravel;
+    monthlyTravel * monthlyProrationFactor;
 
   const travelLeaveDeduction = is45000Type
     ? travelDailyRate * leaveDays
@@ -587,7 +589,7 @@ export function calculateSalary(
 
   // MEAL
   const mealBefore =
-    monthlyMeal;
+    monthlyMeal * monthlyProrationFactor;
   const mealLateDeduction = timeBasedPayment(
     lateMinutes,
     mealHourlyRate,
@@ -602,14 +604,14 @@ export function calculateSalary(
 
   // PRODUCTION BONUS
   const bonusBefore =
-    monthlyBonus;
+    monthlyBonus * monthlyProrationFactor;
 
   if (
     manualBonusDeduction >
     round(bonusBefore)
   ) {
     throw new Error(
-      `Production bonus deduction cannot exceed LKR ${round(bonusBefore).toFixed(2)}.`,
+      `Production bonus deduction cannot exceed the prorated bonus of LKR ${round(bonusBefore).toFixed(2)}.`,
     );
   }
 
@@ -709,6 +711,7 @@ export function calculateSalary(
       recordedDays: records.length,
       coveredDays,
       basicBaseDays,
+      prorationDays: basicBaseDays,
       allowanceBaseDays,
       lateDays,
       deductionDays,
