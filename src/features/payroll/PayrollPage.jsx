@@ -221,31 +221,20 @@ function SalaryModal({
 
   const summaryFields = result
     ? [
-        ["Recorded dates", records.length],
-        ["Worked days", result.counts.attendedDays],
-        ["Holiday work days", result.counts.holidayDays],
-        ["Paid leave days", result.counts.paid],
-        ["Sick leave days", result.counts.sick],
-        ["No-pay days", result.counts.noPay],
         [
-          "Regular worked time",
-          duration(result.time.regularMinutes),
+          "Working days",
+          result.counts.attendedDays + result.counts.holidayDays,
         ],
+        ["Paid leave", result.counts.paid],
+        ["No pay leave", result.counts.noPay],
+        ["Sick leave", result.counts.sick],
         [
-          "Late time remaining after No-pay conversion",
-          duration(result.time.lateMinutes),
+          "Late time",
+          duration(result.time.lateTime),
         ],
+        ["OT time", duration(result.time.otMinutes)],
         [
-          "Other missing regular time",
-          duration(result.time.otherMissingRegularMinutes),
-        ],
-        [
-          "Attendance allowance deduction time",
-          duration(result.time.attendanceDeductibleMinutes),
-        ],
-        ["OT", duration(result.time.otMinutes)],
-        [
-          "Double OT",
+          "Double OT time",
           duration(result.time.doubleMinutes),
         ],
       ]
@@ -410,75 +399,17 @@ function SalaryModal({
 
             <section className="rounded-xl border border-stone-200 p-4">
               <h3 className="mb-3 font-semibold">
-                Salary calculation basis
-              </h3>
-
-              <div className="grid gap-3 sm:grid-cols-3">
-                <SummaryCard
-                  label="Covered days"
-                  value={result.counts.coveredDays}
-                />
-
-                <SummaryCard
-                  label="Basic base days / 25"
-                  value={result.counts.basicBaseDays}
-                />
-
-                <SummaryCard
-                  label="Allowance rate divisor"
-                  value={result.counts.allowanceBaseDays}
-                />
-                <SummaryCard
-                  label="Monthly earnings proration days / 25"
-                  value={result.counts.prorationDays}
-                />
-              </div>
-
-              <p className="mt-4 text-xs leading-relaxed text-stone-500">
-                A completed Saturday regular shift earns a full
-                Basic day. Late and other missing scheduled
-                Regular time are deducted once. Unrecorded dates
-                are not automatically No pay.
-              </p>
-            </section>
-
-            <section className="rounded-xl border border-stone-200 p-4">
-              <h3 className="mb-3 font-semibold">
                 Calculation rates
               </h3>
-
-              <p className="mb-3 text-xs leading-relaxed text-stone-500">
-                Basic and monthly earnings proration use 25 days.
-                Allowance deduction rates use 26 days.
-                OT rates use this month's Basic after deductions,
-                divided by 200, and are rounded to two decimal
-                places before payment is calculated. Attendance,
-                travel, meal allowances and production bonus are
-                prorated by the Basic base days before deductions.
-                Displayed amounts use two decimal places.
-              </p>
 
               <dl>
                 {[
                   ["Basic daily rate", result.rates.daily],
-                  ["Basic hourly rate", result.rates.hourly],
                   ["OT hourly rate", result.rates.ot],
                   [
                     "Double OT hourly rate",
                     result.rates.double,
                   ],
-                  [
-                    "Attendance allowance daily rate",
-                    result.rates.attendanceDaily,
-                  ],
-                  [
-                    "Travel daily rate",
-                    result.rates.travelDaily,
-                  ],
-                  [
-                    "Meal daily rate",
-                    result.rates.mealDaily,
-                  ],
                 ].map(([label, value]) => (
                   <AmountRow
                     key={label}
@@ -491,79 +422,33 @@ function SalaryModal({
 
             <section className="rounded-xl border border-stone-200 p-4">
               <h3 className="mb-3 font-semibold">
-                Earnings before deductions
+                Deductions
               </h3>
 
               <dl>
                 {[
                   [
-                    "Basic calculation base",
-                    result.earnedBeforeDeductions.basic,
-                  ],
-                  [
-                    "Attendance allowance calculation base",
-                    result.earnedBeforeDeductions.attendance,
-                  ],
-                  [
-                    "Travel calculation base",
-                    result.earnedBeforeDeductions.travel,
-                  ],
-                  [
-                    "Meal calculation base",
-                    result.earnedBeforeDeductions.meal,
-                  ],
-                  [
-                    "Production bonus calculation base",
-                    result.earnedBeforeDeductions.bonus,
-                  ],
-                ].map(([label, value]) => (
-                  <AmountRow
-                    key={label}
-                    label={label}
-                    value={value}
-                  />
-                ))}
-              </dl>
-            </section>
-
-            <section className="rounded-xl border border-stone-200 p-4">
-              <h3 className="mb-3 font-semibold">
-                Deductions already applied to earnings
-              </h3>
-
-              <dl>
-                {[
-                  [
-                    "Basic deduction",
+                    "Basic allowance deduction",
                     result.deductions.basic,
-                  ],
-                  [
-                    "Attendance allowance time deduction",
-                    result.deductions.attendanceLate,
-                  ],
-                  [
-                    "Attendance allowance absence penalty",
-                    result.deductions.attendancePenalty,
                   ],
                   [
                     "Meal deduction",
                     result.deductions.meal,
                   ],
                   [
-                    "Travel standard deduction",
-                    result.deductions.travel,
+                    "Daily attendance deduction",
+                    result.deductions.attendanceLate +
+                      result.deductions.attendancePenalty,
                   ],
                   [
-                    "Travel penalty",
-                    result.deductions.travelPenalty,
+                    "Travel deduction",
+                    result.deductions.travel +
+                      result.deductions.travelPenalty,
                   ],
                   [
-                    "Production bonus late deduction",
-                    result.deductions.bonusLate,
-                  ],
-                  [
-                    "Manual production bonus deduction",
-                    result.deductions.bonusManual,
+                    "Production bonus deduction",
+                    result.deductions.bonusLate +
+                      result.deductions.bonusManual,
                   ],
                 ].map(([label, value]) => (
                   <AmountRow
@@ -574,11 +459,6 @@ function SalaryModal({
                   />
                 ))}
               </dl>
-
-              <p className="mt-3 text-xs text-stone-500">
-                These deductions are already included in the
-                salary components below.
-              </p>
             </section>
 
             <section className="rounded-xl border border-stone-200 p-4">

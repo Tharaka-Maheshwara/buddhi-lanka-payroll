@@ -304,60 +304,13 @@ async function createPaysheet(employee, period, result) {
   row("Role", employee.role || "-");
   row("Pay period", period);
 
-  row(
-    "Employee EPF",
-    result.epf.enabled
-      ? "8% deduction enabled"
-      : "Not selected - no deduction",
-  );
-
   y += 3;
 
   section("ATTENDANCE SUMMARY");
 
   row(
-    "Recorded dates",
-    `${result.counts.recordedDays} days`,
-  );
-
-  row(
-    "Worked days",
-    `${result.counts.attendedDays} days`,
-  );
-
-  row(
-    "Holiday work",
-    `${result.counts.holidayDays} days`,
-  );
-
-  row(
-    "Regular worked time",
-    duration(result.time.regularMinutes),
-  );
-
-  row(
-    "Late / early departure",
-    duration(result.time.lateTime),
-  );
-
-  row(
-    "Personal leave",
-    duration(result.time.personalLeave),
-  );
-
-  row(
-    "Late time remaining after No-pay conversion",
-    duration(result.time.lateMinutes),
-  );
-
-  row(
-    "Other missing regular time",
-    duration(result.time.otherMissingRegularMinutes),
-  );
-
-  row(
-    "Attendance allowance deduction time",
-    duration(result.time.attendanceDeductibleMinutes),
+    "Working days",
+    `${result.counts.attendedDays + result.counts.holidayDays} days`,
   );
 
   row(
@@ -366,66 +319,79 @@ async function createPaysheet(employee, period, result) {
   );
 
   row(
+    "No pay leave",
+    `${result.counts.noPay} days`,
+  );
+
+  row(
     "Sick leave",
     `${result.counts.sick} days`,
   );
 
   row(
-    "No-pay leave",
-    `${result.counts.noPay} days`,
+    "Late time",
+    duration(result.time.lateTime),
   );
 
   row(
-    "Normal OT",
+    "OT time",
     duration(result.time.otMinutes),
   );
 
   row(
-    "Double OT",
+    "Double OT time",
     duration(result.time.doubleMinutes),
   );
 
   y += 3;
 
-  section("EARNINGS ADJUSTMENTS");
+  section("CALCULATION RATES");
 
-  const adjustments = [
+  const rates = [
     [
-      "Basic deduction",
-      result.deductions.basic,
+      "Basic daily rate",
+      result.rates.daily,
     ],
     [
-      "Attendance allowance time deduction",
-      result.deductions.attendanceLate,
+      "OT hourly rate",
+      result.rates.ot,
     ],
     [
-      "Attendance allowance absence penalty",
-      result.deductions.attendancePenalty,
-    ],
-    [
-      "Meal deduction",
-      result.deductions.meal,
-    ],
-    [
-      "Travel standard deduction",
-      result.deductions.travel,
-    ],
-    [
-      "Travel penalty",
-      result.deductions.travelPenalty,
-    ],
-    [
-      "Production bonus late deduction",
-      result.deductions.bonusLate,
-    ],
-    [
-      "Manual production bonus deduction",
-      result.deductions.bonusManual,
+      "Double OT hourly rate",
+      result.rates.double,
     ],
   ];
 
-  for (const [label, value] of adjustments) {
+  for (const [label, value] of rates) {
     row(label, currency(value));
+  }
+
+  y += 3;
+
+  section("DEDUCTIONS");
+
+  const deductions = [
+    ["Basic allowance deduction", result.deductions.basic],
+    ["Meal deduction", result.deductions.meal],
+    [
+      "Daily attendance deduction",
+      result.deductions.attendanceLate +
+        result.deductions.attendancePenalty,
+    ],
+    [
+      "Travel deduction",
+      result.deductions.travel +
+        result.deductions.travelPenalty,
+    ],
+    [
+      "Production bonus deduction",
+      result.deductions.bonusLate +
+        result.deductions.bonusManual,
+    ],
+  ];
+
+  for (const [label, value] of deductions) {
+    row(label, currency(value), { deduction: true });
   }
 
   y += 3;
