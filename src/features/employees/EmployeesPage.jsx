@@ -50,8 +50,8 @@ const employeeTypes = {
     label: "Basic Allowance 30,000",
     amounts: {
       basic: 30000,
-      attendance: 0,
-      travel: 6000,
+      attendance: 6000,
+      travel: 0,
       meal: 7000,
       bonus: 0,
     },
@@ -69,6 +69,10 @@ const amountFields = [
 function inferEmployeeType(employee) {
   if (!employee?.id) return "";
 
+  if (Number(employee.basic) === 30000) {
+    return "30000";
+  }
+
   if (
     Number(employee.attendance) > 0 ||
     Number(employee.bonus) > 0 ||
@@ -78,6 +82,24 @@ function inferEmployeeType(employee) {
   }
 
   return "30000";
+}
+
+function getEmployeeAmount(employee, key) {
+  if (Number(employee.basic) === 30000) {
+    if (key === "attendance") {
+      return (
+        Number(employee.attendance) ||
+        Number(employee.travel) ||
+        employeeTypes["30000"].amounts.attendance
+      );
+    }
+
+    if (key === "travel" || key === "bonus") {
+      return 0;
+    }
+  }
+
+  return employee[key] || 0;
 }
 
 export function EmployeesPage() {
@@ -105,7 +127,7 @@ export function EmployeesPage() {
   const visibleAmountFields = amountFields.filter(
     ([key]) =>
       employeeType !== "30000" ||
-      (key !== "attendance" && key !== "bonus"),
+      (key !== "travel" && key !== "bonus"),
   );
 
   function open(employee = null) {
@@ -121,13 +143,22 @@ export function EmployeesPage() {
     setMessage("");
     setFormError("");
 
-    setEmployeeType(
-      inferEmployeeType(employee),
-    );
+    const type = inferEmployeeType(employee);
+    setEmployeeType(type);
 
     setEditing({
       ...blank,
       ...(employee || {}),
+      ...(type === "30000"
+        ? {
+            attendance:
+              Number(employee?.attendance) ||
+              Number(employee?.travel) ||
+              employeeTypes["30000"].amounts.attendance,
+            travel: 0,
+            bonus: 0,
+          }
+        : {}),
       epfEnabled: employee?.epfEnabled === true,
     });
   }
@@ -207,7 +238,7 @@ export function EmployeesPage() {
       for (const [key, label] of amountFields) {
         const excluded =
           employeeType === "30000" &&
-          (key === "attendance" || key === "bonus");
+          (key === "travel" || key === "bonus");
 
         const value = excluded ? 0 : editing[key];
 
@@ -393,7 +424,7 @@ export function EmployeesPage() {
                     key={key}
                     className="whitespace-nowrap"
                   >
-                    {money(employee[key] || 0)}
+                    {money(getEmployeeAmount(employee, key))}
                   </td>
                 ))}
 
@@ -601,9 +632,8 @@ export function EmployeesPage() {
 
                   {employeeType === "30000" && (
                     <p className="mt-4 rounded-lg bg-stone-50 p-3 text-sm text-stone-600">
-                      Attendance allowance and production
-                      bonus do not apply to this employee
-                      type.
+                      Travel allowance and production bonus
+                      do not apply to this employee type.
                     </p>
                   )}
                 </section>

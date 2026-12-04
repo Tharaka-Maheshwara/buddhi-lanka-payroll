@@ -120,6 +120,55 @@ describe("attendance-based salary calculation", () => {
     expect(result.payable).toBe(35708.62);
   });
 
+  it("moves the 30,000 tier travel amount into daily attendance deductions", () => {
+    const employee = {
+      id: "employee-30000",
+      basic: 30000,
+      attendance: 0,
+      travel: 6000,
+      meal: 7000,
+      bonus: 0,
+    };
+
+    const makeRecord = (day, status, overrides = {}) => ({
+      employee: employee.id,
+      date: `2026-11-${String(day).padStart(2, "0")}`,
+      status,
+      regular: 0,
+      late: 0,
+      leaveDuration: 0,
+      ot: 0,
+      double: 0,
+      ...overrides,
+    });
+
+    const records = [
+      ...Array.from({ length: 10 }, (_, index) =>
+        makeRecord(index + 1, "Present", {
+          regular: index === 0 ? 90 : 480,
+          late: index === 0 ? 390 : 0,
+        }),
+      ),
+      makeRecord(11, "Paid leave"),
+      makeRecord(12, "Paid leave"),
+      ...Array.from({ length: 13 }, (_, index) =>
+        makeRecord(index + 13, "No pay"),
+      ),
+    ];
+
+    const result = calculateSalary(employee, records);
+
+    expect(result.counts.deductionDays).toBe(15);
+    expect(result.deductions.attendanceLate).toBe(187.8);
+    expect(result.deductions.attendancePenalty).toBe(5812.2);
+    expect(result.deductions.attendance).toBe(6000);
+    expect(result.earnings.attendance).toBe(0);
+    expect(result.deductions.travel).toBe(0);
+    expect(result.deductions.travelPenalty).toBe(0);
+    expect(result.earnings.travel).toBe(0);
+    expect(result.earnings.bonus).toBe(0);
+  });
+
   it("calculates the 45,000-basic case and EPF from gross", () => {
     const employee = {
       id: "employee-4",

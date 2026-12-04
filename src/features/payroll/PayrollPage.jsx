@@ -112,6 +112,7 @@ function SalaryModal({
   const [error, setError] = useState("");
 
   const currentSource = getSourceKey(employee, records);
+  const is30000Type = Number(employee.basic) === 30000;
   const canDeductProductionBonus =
     Number(employee.basic) === 45000;
 
@@ -440,16 +441,20 @@ function SalaryModal({
                     result.deductions.attendanceLate +
                       result.deductions.attendancePenalty,
                   ],
-                  [
-                    "Travel deduction",
-                    result.deductions.travel +
-                      result.deductions.travelPenalty,
-                  ],
-                  [
-                    "Production bonus deduction",
-                    result.deductions.bonusLate +
-                      result.deductions.bonusManual,
-                  ],
+                  ...(is30000Type
+                    ? []
+                    : [
+                        [
+                          "Travel deduction",
+                          result.deductions.travel +
+                            result.deductions.travelPenalty,
+                        ],
+                        [
+                          "Production bonus deduction",
+                          result.deductions.bonusLate +
+                            result.deductions.bonusManual,
+                        ],
+                      ]),
                 ].map(([label, value]) => (
                   <AmountRow
                     key={label}
@@ -467,13 +472,19 @@ function SalaryModal({
               </h3>
 
               <dl>
-                {earningFields.map(([key, label]) => (
-                  <AmountRow
-                    key={key}
-                    label={label}
-                    value={result.earnings[key]}
-                  />
-                ))}
+                {earningFields
+                  .filter(
+                    ([key]) =>
+                      !is30000Type ||
+                      (key !== "travel" && key !== "bonus"),
+                  )
+                  .map(([key, label]) => (
+                    <AmountRow
+                      key={key}
+                      label={label}
+                      value={result.earnings[key]}
+                    />
+                  ))}
 
                 <AmountRow
                   label="Gross salary"

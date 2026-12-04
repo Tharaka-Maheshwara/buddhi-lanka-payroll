@@ -173,25 +173,40 @@ export function calculateSalary(
     "basic salary",
   );
 
-  const monthlyAttendance = amount(
+  const is30000Type = monthlyBasic === 30000;
+
+  const storedAttendance = amount(
     employee.attendance ?? 0,
     "attendance allowance",
   );
 
-  const monthlyTravel = amount(
+  const storedTravel = amount(
     employee.travel ?? 0,
     "travelling allowance",
   );
+
+  const monthlyAttendance =
+    is30000Type && storedAttendance === 0
+      ? storedTravel
+      : storedAttendance;
+
+  const monthlyTravel = is30000Type
+    ? 0
+    : storedTravel;
 
   const monthlyMeal = amount(
     employee.meal ?? 0,
     "meal allowance",
   );
 
-  const monthlyBonus = amount(
+  const storedBonus = amount(
     employee.bonus ?? 0,
     "production bonus",
   );
+
+  const monthlyBonus = is30000Type
+    ? 0
+    : storedBonus;
 
   const manualBonusDeduction = amount(
     adjustments.bonusDeduction ?? 0,
@@ -226,8 +241,17 @@ export function calculateSalary(
   const attendanceDailyRate =
     monthlyAttendance / ALLOWANCE_DAYS;
 
-  const attendanceMinuteRate =
-    attendanceDailyRate / DAY_MINUTES;
+  const attendanceHourlyRate = roundToTenth(
+    monthlyAttendance / ALLOWANCE_DAYS / HOURS_PER_DAY,
+  );
+
+  const attendanceMinuteRate = is30000Type
+    ? roundToTenth(
+        monthlyAttendance /
+          ALLOWANCE_DAYS /
+          DAY_MINUTES,
+      )
+    : attendanceDailyRate / DAY_MINUTES;
 
   const travelDailyRate =
     round(monthlyTravel / ALLOWANCE_DAYS);
@@ -256,9 +280,10 @@ export function calculateSalary(
 
   // Preserve the existing employee-type identification.
   const is45000Type =
-    monthlyAttendance > 0 ||
-    monthlyBonus > 0 ||
-    monthlyBasic === 45000;
+    !is30000Type &&
+    (monthlyAttendance > 0 ||
+      monthlyBonus > 0 ||
+      monthlyBasic === 45000);
 
   let period = null;
 
@@ -521,54 +546,32 @@ export function calculateSalary(
       : lateMinutes +
         otherMissingRegularMinutes;
 
-  const attendancePenalties = [
-    0,
-    2000,
-    6000,
-    12000,
-    20000,
-  ];
+  const attendancePenalties = is45000Type
+    ? [0, 2000, 6000, 12000, 20000]
+    : [0, 500, 1500, 3500, 6000];
 
-  const attendanceBefore = is45000Type
-    ? monthlyAttendance * monthlyProrationFactor
-    : 0;
+  const attendanceBefore =
+    monthlyAttendance * monthlyProrationFactor;
 
   const attendanceLateRequested = is45000Type
     ? attendanceMinuteRate *
       attendanceDeductibleMinutes
-    : 0;
+    : timeBasedPayment(
+        lateMinutes,
+        attendanceHourlyRate,
+        attendanceMinuteRate,
+      );
 
-  const attendancePenaltyRequested = is45000Type
-    ? attendancePenalties[
-        Math.min(deductionDays, 4)
-      ]
-    : 0;
+  const attendancePenaltyRequested =
+    attendancePenalties[
+      Math.min(deductionDays, 4)
+    ];
 
   const attendanceComponent = calculateComponent(
     attendanceBefore,
     attendanceLateRequested,
     attendancePenaltyRequested,
   );
-
-  /*
-   * TRAVEL
-   *
-   * Preserve the existing cumulative penalty for
-   * the 30,000 type.
-   */
-  const travelPenalties = [
-    0,
-    500,
-    1500,
-    3500,
-    6000,
-  ];
-
-  const requestedTravelPenalty = is45000Type
-    ? 0
-    : travelPenalties[
-        Math.min(deductionDays, 4)
-      ];
 
   const travelBefore =
     monthlyTravel * monthlyProrationFactor;
@@ -586,7 +589,6 @@ export function calculateSalary(
     travelBefore,
     travelLeaveDeduction +
       travelLateDeduction,
-    requestedTravelPenalty,
   );
 
   // MEAL

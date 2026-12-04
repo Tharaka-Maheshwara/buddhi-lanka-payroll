@@ -132,6 +132,8 @@ function validateResult(employee, period, result) {
 async function createPaysheet(employee, period, result) {
   validateResult(employee, period, result);
 
+  const is30000Type = Number(employee.basic) === 30000;
+
   const pdf = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -378,16 +380,20 @@ async function createPaysheet(employee, period, result) {
       result.deductions.attendanceLate +
         result.deductions.attendancePenalty,
     ],
-    [
-      "Travel deduction",
-      result.deductions.travel +
-        result.deductions.travelPenalty,
-    ],
-    [
-      "Production bonus deduction",
-      result.deductions.bonusLate +
-        result.deductions.bonusManual,
-    ],
+    ...(is30000Type
+      ? []
+      : [
+          [
+            "Travel deduction",
+            result.deductions.travel +
+              result.deductions.travelPenalty,
+          ],
+          [
+            "Production bonus deduction",
+            result.deductions.bonusLate +
+              result.deductions.bonusManual,
+          ],
+        ]),
   ];
 
   for (const [label, value] of deductions) {
@@ -411,14 +417,18 @@ async function createPaysheet(employee, period, result) {
       "Meal allowance",
       result.earnings.meal,
     ],
-    [
-      "Travelling allowance",
-      result.earnings.travel,
-    ],
-    [
-      "Production bonus",
-      result.earnings.bonus,
-    ],
+    ...(is30000Type
+      ? []
+      : [
+          [
+            "Travelling allowance",
+            result.earnings.travel,
+          ],
+          [
+            "Production bonus",
+            result.earnings.bonus,
+          ],
+        ]),
     [
       "Normal OT payment",
       result.earnings.ot,
