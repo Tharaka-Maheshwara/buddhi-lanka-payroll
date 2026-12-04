@@ -91,7 +91,6 @@ function getSourceKey(employee, records) {
         record.leaveDuration,
         record.ot,
         record.double,
-        record.advance,
       ])
       .sort((a, b) =>
         String(a[0]).localeCompare(String(b[0])),
@@ -107,6 +106,8 @@ function SalaryModal({
 }) {
   const [bonusDeduction, setBonusDeduction] =
     useState("0");
+  const [salaryAdvance, setSalaryAdvance] =
+    useState("0");
 
   const [calculation, setCalculation] = useState(null);
   const [error, setError] = useState("");
@@ -118,6 +119,7 @@ function SalaryModal({
 
   const currentInput = JSON.stringify({
     bonusDeduction,
+    salaryAdvance,
   });
 
   const needsRecalculation =
@@ -151,6 +153,11 @@ function SalaryModal({
     setError("");
   }
 
+  function changeSalaryAdvance(value) {
+    setSalaryAdvance(value);
+    setError("");
+  }
+
   function calculate(event) {
     event.preventDefault();
     setError("");
@@ -180,7 +187,7 @@ function SalaryModal({
         records,
         {
           bonusDeduction,
-          advance: 0,
+          advance: salaryAdvance,
           otherDeduction: 0,
         },
       );
@@ -301,6 +308,24 @@ function SalaryModal({
           onSubmit={calculate}
           className="space-y-4"
         >
+          <Field label="Salary advance deduction (LKR)">
+            <input
+              required
+              type="number"
+              min="0"
+              max="100000000"
+              step="0.01"
+              value={salaryAdvance}
+              onChange={(event) =>
+                changeSalaryAdvance(event.target.value)
+              }
+            />
+          </Field>
+
+          <p className="text-sm leading-relaxed text-stone-500">
+            Enter the salary advance to deduct from this month’s payable salary.
+          </p>
+
           {canDeductProductionBonus && (
             <>
               <Field label="Production bonus deduction (LKR)">

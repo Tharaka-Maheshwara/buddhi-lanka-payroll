@@ -321,7 +321,7 @@ describe("attendance-based salary calculation", () => {
     expect(result.earnings.double).toBe(15.75);
   });
 
-  it("deducts the total advances recorded across the month", () => {
+  it("deducts the salary advance entered during salary calculation", () => {
     const employee = {
       id: "employee-advance",
       basic: 30000,
@@ -342,19 +342,25 @@ describe("attendance-based salary calculation", () => {
       advance: index === 0 ? 100 : index === 1 ? 250 : 0,
     }));
 
-    const result = calculateSalary(employee, records);
+    const result = calculateSalary(
+      employee,
+      records,
+      { advance: 125 },
+    );
 
     expect(result.gross).toBe(30000);
-    expect(result.deductions.advance).toBe(350);
-    expect(result.payable).toBe(29650);
+    expect(result.deductions.advance).toBe(125);
+    expect(result.payable).toBe(29875);
   });
 
-  it("rejects a negative attendance advance", () => {
+  it("rejects a negative salary advance", () => {
     expect(() =>
-      calculateSalary(employeeWithProductionBonus, [
-        { ...attendanceWithLateTime[0], advance: -1 },
-      ]),
-    ).toThrow("attendance advance must be zero or greater.");
+      calculateSalary(
+        employeeWithProductionBonus,
+        attendanceWithLateTime,
+        { advance: -1 },
+      ),
+    ).toThrow("advance must be zero or greater.");
   });
 
   it("converts full eight-hour blocks of late time to no-pay and keeps the remainder", () => {

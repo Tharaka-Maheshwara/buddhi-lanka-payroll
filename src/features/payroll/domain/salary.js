@@ -300,7 +300,6 @@ export function calculateSalary(
 
   let otMinutes = 0;
   let doubleMinutes = 0;
-  let attendanceAdvances = 0;
 
   let otherMissingRegularMinutes = 0;
 
@@ -324,11 +323,6 @@ export function calculateSalary(
         "Attendance records contain another employee.",
       );
     }
-
-    attendanceAdvances += amount(
-      record.advance ?? 0,
-      "attendance advance",
-    );
 
     const recordPeriod =
       record.date.slice(0, 7);
@@ -458,9 +452,7 @@ export function calculateSalary(
     );
   }
 
-  const advance = round(
-    advanceAdjustment + attendanceAdvances,
-  );
+  const advance = round(advanceAdjustment);
 
   const lateDays = Math.floor(
     totalLateMinutes / DAY_MINUTES,
