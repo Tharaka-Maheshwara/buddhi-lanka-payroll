@@ -561,6 +561,8 @@ function SalaryModal({
                 employee={employee}
                 period={period}
                 result={result}
+                attendanceRecords={records.length}
+                recordedLate={recordedLate}
               />
             </section>
           </>

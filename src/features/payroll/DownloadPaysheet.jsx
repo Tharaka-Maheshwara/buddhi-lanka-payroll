@@ -129,8 +129,25 @@ function validateResult(employee, period, result) {
   }
 }
 
-async function createPaysheet(employee, period, result) {
+async function createPaysheet(
+  employee,
+  period,
+  result,
+  attendanceRecords,
+  recordedLate,
+) {
   validateResult(employee, period, result);
+
+  if (
+    !Number.isSafeInteger(attendanceRecords) ||
+    attendanceRecords < 0 ||
+    !Number.isFinite(recordedLate) ||
+    recordedLate < 0
+  ) {
+    throw new Error(
+      "Attendance summary is missing. Calculate salary again.",
+    );
+  }
 
   const is30000Type = Number(employee.basic) === 30000;
 
@@ -305,6 +322,23 @@ async function createPaysheet(employee, period, result) {
   row("Employee name", employee.name);
   row("Role", employee.role || "-");
   row("Pay period", period);
+
+  y += 3;
+
+  section("PAYROLL DETAILS");
+
+  row("Attendance records", attendanceRecords);
+  row("Configured monthly basic", currency(employee.basic));
+  row(
+    "Late / early departure + personal leave",
+    duration(recordedLate),
+  );
+  row(
+    "Employee EPF",
+    employee.epfEnabled === true
+      ? "8% deduction enabled"
+      : "No deduction",
+  );
 
   y += 3;
 
@@ -590,6 +624,8 @@ export function DownloadPaysheet({
   employee,
   period,
   result,
+  attendanceRecords,
+  recordedLate,
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -611,6 +647,8 @@ export function DownloadPaysheet({
         employee,
         period,
         result,
+        attendanceRecords,
+        recordedLate,
       );
     } catch (failure) {
       console.error(
