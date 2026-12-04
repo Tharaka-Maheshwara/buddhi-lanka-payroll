@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf";
 
 import { Button } from "../../shared/ui";
 import { duration } from "../../shared/utils/format";
+import { getSalaryAdvanceTotal } from "./domain/advances";
 
 function currency(value) {
   return `LKR ${Number(value).toLocaleString("en-US", {
@@ -34,7 +35,7 @@ async function loadLogo() {
   }
 }
 
-function validateResult(employee, period, result) {
+function validateResult(employee, period, result, advances) {
   if (!employee?.name || !result) {
     throw new Error(
       "Select an employee and calculate salary first.",
@@ -59,6 +60,23 @@ function validateResult(employee, period, result) {
   if (!result.earnings || !result.deductions) {
     throw new Error(
       "Salary details are missing. Calculate salary again.",
+    );
+  }
+
+  if (!Array.isArray(advances)) {
+    throw new Error(
+      "Salary advance details are missing. Calculate salary again.",
+    );
+  }
+
+  const advanceTotal = getSalaryAdvanceTotal(advances);
+
+  if (
+    Math.abs(advanceTotal - result.deductions.advance) >
+    0.011
+  ) {
+    throw new Error(
+      "Salary advance details do not match the deduction. Calculate salary again.",
     );
   }
 
@@ -133,10 +151,11 @@ async function createPaysheet(
   employee,
   period,
   result,
+  advances,
   attendanceRecords,
   recordedLate,
 ) {
-  validateResult(employee, period, result);
+  validateResult(employee, period, result, advances);
 
   if (
     !Number.isSafeInteger(attendanceRecords) ||
@@ -490,6 +509,14 @@ async function createPaysheet(
 
   section("FINAL DEDUCTIONS");
 
+  for (const advance of advances) {
+    row(
+      `Salary advance - ${advance.date}`,
+      `- ${currency(advance.amount)}`,
+      { deduction: true },
+    );
+  }
+
   if (result.epf.enabled) {
     row(
       "EPF base: gross salary",
@@ -509,7 +536,7 @@ async function createPaysheet(
   }
 
   row(
-    "Advance",
+    "Total salary advances",
     `- ${currency(result.deductions.advance)}`,
     { deduction: true },
   );
@@ -624,6 +651,7 @@ export function DownloadPaysheet({
   employee,
   period,
   result,
+  advances,
   attendanceRecords,
   recordedLate,
 }) {
@@ -647,6 +675,7 @@ export function DownloadPaysheet({
         employee,
         period,
         result,
+        advances,
         attendanceRecords,
         recordedLate,
       );

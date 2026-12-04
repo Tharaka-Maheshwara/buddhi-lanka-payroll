@@ -14,6 +14,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { money, duration } from "../../shared/utils/format";
 
 import { calculateSalary } from "./domain/salary";
+import { getSalaryAdvanceTotal } from "./domain/advances";
 import { DownloadPaysheet } from "./DownloadPaysheet";
 
 const earningFields = [
@@ -106,8 +107,8 @@ function SalaryModal({
 }) {
   const [bonusDeduction, setBonusDeduction] =
     useState("0");
-  const [salaryAdvance, setSalaryAdvance] =
-    useState("0");
+  const [advances, setAdvances] = useState([]);
+  const [nextAdvanceId, setNextAdvanceId] = useState(0);
 
   const [calculation, setCalculation] = useState(null);
   const [error, setError] = useState("");
@@ -119,7 +120,7 @@ function SalaryModal({
 
   const currentInput = JSON.stringify({
     bonusDeduction,
-    salaryAdvance,
+    advances,
   });
 
   const needsRecalculation =
@@ -153,8 +154,30 @@ function SalaryModal({
     setError("");
   }
 
-  function changeSalaryAdvance(value) {
-    setSalaryAdvance(value);
+  function addSalaryAdvance() {
+    setAdvances((current) => [
+      ...current,
+      { id: nextAdvanceId, date: "", amount: "" },
+    ]);
+    setNextAdvanceId((current) => current + 1);
+    setError("");
+  }
+
+  function changeSalaryAdvance(id, field, value) {
+    setAdvances((current) =>
+      current.map((advance) =>
+        advance.id === id
+          ? { ...advance, [field]: value }
+          : advance,
+      ),
+    );
+    setError("");
+  }
+
+  function removeSalaryAdvance(id) {
+    setAdvances((current) =>
+      current.filter((advance) => advance.id !== id),
+    );
     setError("");
   }
 
@@ -181,6 +204,8 @@ function SalaryModal({
           "Attendance records must belong to this employee and selected month.",
         );
       }
+
+      const salaryAdvance = getSalaryAdvanceTotal(advances);
 
       const nextResult = calculateSalary(
         employee,
@@ -308,22 +333,71 @@ function SalaryModal({
           onSubmit={calculate}
           className="space-y-4"
         >
-          <Field label="Salary advance deduction (LKR)">
-            <input
-              required
-              type="number"
-              min="0"
-              max="100000000"
-              step="0.01"
-              value={salaryAdvance}
-              onChange={(event) =>
-                changeSalaryAdvance(event.target.value)
-              }
-            />
-          </Field>
+          <div className="space-y-3">
+            <h3 className="font-medium">
+              Salary advances
+            </h3>
+
+            {advances.map((advance, index) => (
+              <div
+                key={advance.id}
+                className="grid gap-3 rounded-xl border border-stone-200 p-3 sm:grid-cols-[1fr_1fr_auto]"
+              >
+                <Field label={`Advance ${index + 1} date`}>
+                  <input
+                    type="date"
+                    value={advance.date}
+                    onChange={(event) =>
+                      changeSalaryAdvance(
+                        advance.id,
+                        "date",
+                        event.target.value,
+                      )
+                    }
+                  />
+                </Field>
+
+                <Field label={`Advance ${index + 1} amount (LKR)`}>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100000000"
+                    step="0.01"
+                    value={advance.amount}
+                    onChange={(event) =>
+                      changeSalaryAdvance(
+                        advance.id,
+                        "amount",
+                        event.target.value,
+                      )
+                    }
+                  />
+                </Field>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    removeSalaryAdvance(advance.id)
+                  }
+                  className="self-end rounded-lg border border-stone-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50"
+                  aria-label={`Remove advance ${index + 1}`}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+
+            <Button
+              type="button"
+              secondary
+              onClick={addSalaryAdvance}
+            >
+              Add salary advance
+            </Button>
+          </div>
 
           <p className="text-sm leading-relaxed text-stone-500">
-            Enter the salary advance to deduct from this month’s payable salary.
+            Add each advance with its date. All advances are deducted from this month’s payable salary.
           </p>
 
           {canDeductProductionBonus && (
@@ -536,10 +610,19 @@ function SalaryModal({
                 )}
 
                 <AmountRow
-                  label="Salary advances"
+                  label="Total salary advances"
                   value={result.deductions.advance}
                   deduction
                 />
+
+                {advances.map((advance) => (
+                  <AmountRow
+                    key={advance.id}
+                    label={`Salary advance · ${advance.date}`}
+                    value={Number(advance.amount)}
+                    deduction
+                  />
+                ))}
 
                 <div className="flex justify-between gap-4 border-t border-stone-200 pt-4 font-semibold text-emerald-900">
                   <dt>Net payable</dt>
@@ -561,6 +644,7 @@ function SalaryModal({
                 employee={employee}
                 period={period}
                 result={result}
+                advances={advances}
                 attendanceRecords={records.length}
                 recordedLate={recordedLate}
               />
