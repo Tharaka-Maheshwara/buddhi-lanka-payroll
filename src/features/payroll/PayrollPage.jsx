@@ -99,19 +99,36 @@ function getSourceKey(employee, records) {
   });
 }
 
+function getAdjustmentId(employeeId, period) {
+  return `payroll-${period}-${encodeURIComponent(employeeId)}`;
+}
+
 function SalaryModal({
   employee,
   records,
   period,
+  savedAdjustment,
+  saveAdjustment,
   onClose,
 }) {
-  const [bonusDeduction, setBonusDeduction] =
-    useState("0");
-  const [advances, setAdvances] = useState([]);
-  const [nextAdvanceId, setNextAdvanceId] = useState(0);
+  const savedAdvances = savedAdjustment?.advances || [];
+  const [bonusDeduction, setBonusDeduction] = useState(
+    () => String(savedAdjustment?.bonusDeduction ?? 0),
+  );
+  const [advances, setAdvances] = useState(() =>
+    savedAdvances.map((advance, index) => ({
+      id: index,
+      date: advance.date,
+      amount: String(advance.amount),
+    })),
+  );
+  const [nextAdvanceId, setNextAdvanceId] = useState(
+    savedAdvances.length,
+  );
 
   const [calculation, setCalculation] = useState(null);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const currentSource = getSourceKey(employee, records);
   const is30000Type = Number(employee.basic) === 30000;
@@ -181,9 +198,10 @@ function SalaryModal({
     setError("");
   }
 
-  function calculate(event) {
+  async function calculate(event) {
     event.preventDefault();
     setError("");
+    setSaving(true);
 
     try {
       if (!records.length) {
@@ -238,6 +256,17 @@ function SalaryModal({
         );
       }
 
+      await saveAdjustment({
+        id: getAdjustmentId(employee.id, period),
+        employee: employee.id,
+        period,
+        bonusDeduction: Number(bonusDeduction),
+        advances: advances.map(({ date, amount }) => ({
+          date,
+          amount: Number(amount),
+        })),
+      });
+
       setCalculation({
         result: nextResult,
         source: currentSource,
@@ -249,6 +278,8 @@ function SalaryModal({
       setError(
         failure.message || "Unable to calculate salary.",
       );
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -278,7 +309,7 @@ function SalaryModal({
       title="Calculate employee salary"
       description={`${employee.name} · ${period}`}
       onClose={onClose}
-      busy={false}
+      busy={saving}
     >
       <div className="space-y-6 p-6">
         <div className="flex items-center gap-4 border-b border-stone-100 pb-5">
@@ -346,6 +377,7 @@ function SalaryModal({
                 <Field label={`Advance ${index + 1} date`}>
                   <input
                     type="date"
+                    disabled={saving}
                     value={advance.date}
                     onChange={(event) =>
                       changeSalaryAdvance(
@@ -360,6 +392,7 @@ function SalaryModal({
                 <Field label={`Advance ${index + 1} amount (LKR)`}>
                   <input
                     type="number"
+                    disabled={saving}
                     min="0"
                     max="100000000"
                     step="0.01"
@@ -376,6 +409,7 @@ function SalaryModal({
 
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() =>
                     removeSalaryAdvance(advance.id)
                   }
@@ -390,6 +424,7 @@ function SalaryModal({
             <Button
               type="button"
               secondary
+              disabled={saving}
               onClick={addSalaryAdvance}
             >
               Add salary advance
@@ -406,6 +441,7 @@ function SalaryModal({
                 <input
                   required
                   type="number"
+                  disabled={saving}
                   min="0"
                   max={Number(employee.bonus) || 0}
                   step="0.01"
@@ -434,9 +470,9 @@ function SalaryModal({
 
           <Button
             type="submit"
-            disabled={!records.length}
+            disabled={!records.length || saving}
           >
-            Calculate salary
+            {saving ? "Saving…" : "Calculate salary"}
           </Button>
         </form>
 
@@ -609,12 +645,6 @@ function SalaryModal({
                   </p>
                 )}
 
-                <AmountRow
-                  label="Total salary advances"
-                  value={result.deductions.advance}
-                  deduction
-                />
-
                 {advances.map((advance) => (
                   <AmountRow
                     key={advance.id}
@@ -653,8 +683,9 @@ function SalaryModal({
         )}
 
         <p className="text-xs text-stone-500">
-          This calculation is not saved to Firestore.
-          Download the paysheet before closing.
+          Salary advances and production bonus deductions are
+          saved for this employee and month when you calculate
+          salary.
         </p>
       </div>
 
@@ -686,10 +717,19 @@ export function PayrollPage() {
     error: attendanceError,
   } = useRecords("attendance");
 
+  const {
+    records: payrollAdjustments,
+    loading: adjustmentsLoading,
+    error: adjustmentsError,
+    saveRecord: saveAdjustment,
+  } = useRecords("payrollAdjustments");
+
   const [selection, setSelection] = useState(null);
 
-  const loading = employeesLoading || attendanceLoading;
-  const error = employeesError || attendanceError;
+  const loading =
+    employeesLoading || attendanceLoading || adjustmentsLoading;
+  const error =
+    employeesError || attendanceError || adjustmentsError;
 
   const monthlyAttendance = attendance.filter(
     (record) =>
@@ -844,6 +884,12 @@ export function PayrollPage() {
               employee={selectedEmployee}
               records={selectedRecords}
               period={period}
+              savedAdjustment={payrollAdjustments.find(
+                (adjustment) =>
+                  adjustment.id ===
+                  getAdjustmentId(selectedEmployee.id, period),
+              )}
+              saveAdjustment={saveAdjustment}
               onClose={closeCalculation}
             />
           )}

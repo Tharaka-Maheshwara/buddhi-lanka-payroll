@@ -125,6 +125,7 @@ service cloud.firestore {
           'Present',
           'Paid leave',
           'Sick leave',
+          'Partial day',
           'No pay',
           'Holiday work'
         ]
@@ -189,6 +190,46 @@ service cloud.firestore {
         && request.resource.data.double is number
         && request.resource.data.double > 0
         && request.resource.data.double <= 10;
+    }
+
+    match /payrollAdjustments/{id} {
+      allow read: if admin();
+
+      allow delete: if admin();
+
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'employee',
+          'period',
+          'bonusDeduction',
+          'advances',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'id',
+          'employee',
+          'period',
+          'bonusDeduction',
+          'advances',
+          'updatedAt'
+        ])
+        && request.resource.data.id == id
+        && request.resource.data.employee is string
+        && exists(
+          /databases/$(database)/documents/employees/$(request.resource.data.employee)
+        )
+        && request.resource.data.period is string
+        && request.resource.data.period.matches(
+          '^[0-9]{4}-(0[1-9]|1[0-2])$'
+        )
+        && money(request.resource.data.bonusDeduction)
+        && request.resource.data.bonusDeduction
+          <= get(
+            /databases/$(database)/documents/employees/$(request.resource.data.employee)
+          ).data.bonus
+        && request.resource.data.advances is list
+        && request.resource.data.updatedAt is timestamp;
     }
 
     match /drafts/{id} {
