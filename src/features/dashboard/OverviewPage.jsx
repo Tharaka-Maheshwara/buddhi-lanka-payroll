@@ -8,6 +8,7 @@ import {
   Message,
 } from "../../shared/ui";
 import { duration } from "../../shared/utils/format";
+import { FestiveOverlay } from "./FestiveOverlay";
 
 const PRESENT_STATUSES = new Set([
   "Present",
@@ -193,6 +194,7 @@ export function OverviewPage() {
 
   return (
     <>
+      <FestiveOverlay />
       <PageHeader
         title="Daily attendance summary"
         description="View employee attendance for the selected date."
